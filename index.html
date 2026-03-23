@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LemonBot</title>
+  <meta name="description" content="LemonBot secure OpenRouter chatbot with a responsive lemon-inspired interface.">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            lemon: {
+              50: '#fffdf2',
+              100: '#fff8d6',
+              200: '#ffef9a',
+              300: '#ffe36a',
+              400: '#ffd23f',
+              500: '#f4c518',
+              600: '#d8ab12',
+              700: '#aa8410'
+            },
+            cream: '#fffdf6',
+            ink: '#171717',
+            slatelemon: '#1e2320'
+          },
+          boxShadow: {
+            soft: '0 18px 50px rgba(30, 35, 32, 0.08)',
+            floaty: '0 12px 30px rgba(244, 197, 24, 0.18)'
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui'],
+            display: ['"Fraunces"', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="lemonbot-shell min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased transition-colors duration-300">
+  <div class="pointer-events-none fixed inset-0 overflow-hidden">
+    <div class="ambient ambient-1"></div>
+    <div class="ambient ambient-2"></div>
+  </div>
+
+  <div class="relative flex min-h-screen">
+    <div id="drawerOverlay" class="fixed inset-0 z-30 hidden bg-slate-950/35 backdrop-blur-sm lg:hidden"></div>
+
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-[88%] max-w-[320px] -translate-x-full flex-col border-r border-[var(--border)] bg-[var(--panel)]/95 px-4 pb-4 pt-4 shadow-soft backdrop-blur-xl transition-transform duration-300 lg:static lg:w-[320px] lg:max-w-none lg:translate-x-0 lg:bg-[var(--panel)]">
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3 sidebar-brand">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-lemon-300 to-lemon-500 text-lg font-bold shadow-floaty">L</div>
+          <div class="sidebar-copy min-w-0">
+            <p class="truncate font-display text-xl font-semibold tracking-tight">LemonBot</p>
+            <p class="text-xs text-[var(--muted)]">Soft, local-first AI workspace</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="desktopSidebarToggle" class="tooltip-button hidden h-10 w-10 items-center justify-center rounded-2xl border border-[var(--border)] text-[var(--muted)] transition hover:border-lemon-300 hover:text-[var(--text)] lg:inline-flex" aria-label="Collapse sidebar" data-tooltip="Collapse sidebar">
+            <i data-lucide="panel-left-close" class="h-4 w-4"></i>
+          </button>
+          <button id="closeSidebarBtn" class="tooltip-button inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--border)] text-[var(--muted)] transition hover:border-lemon-300 hover:text-[var(--text)] lg:hidden" aria-label="Close menu" data-tooltip="Close menu">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <button id="newChatBtn" class="tooltip-button sidebar-action mb-4 inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-slate-900 shadow-floaty transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lemon-400" data-tooltip="New chat" aria-label="New chat">
+        <i data-lucide="square-pen" class="h-4 w-4"></i>
+        <span class="sidebar-action-label">New chat</span>
+      </button>
+
+      <label class="sidebar-search relative mb-4 block">
+        <span class="sr-only">Search chats</span>
+        <input id="chatSearchInput" type="search" placeholder="Search chats" class="w-full rounded-2xl border border-[var(--border)] bg-[var(--input)] px-4 py-3 pr-10 text-sm outline-none transition placeholder:text-[var(--muted)] focus:border-lemon-300 focus:ring-2 focus:ring-lemon-200/60 dark:focus:ring-lemon-300/20">
+        <span class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[var(--muted)]"><i data-lucide="search" class="h-4 w-4"></i></span>
+      </label>
+
+      <div class="sidebar-section mb-2 flex items-center justify-between px-1">
+        <h2 class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Chats</h2>
+        <span id="chatCount" class="text-[11px] text-[var(--muted)]">0</span>
+      </div>
+
+      <div id="chatList" class="flex-1 space-y-2 overflow-y-auto pr-1"></div>
+    </aside>
+
+    <main id="mainPanel" class="flex min-h-screen flex-1 flex-col lg:pl-0">
+      <header class="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--panel)]/78 px-4 py-3 backdrop-blur-xl sm:px-6">
+        <div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
+          <div class="flex min-w-0 items-center gap-3">
+            <button id="openSidebarBtn" class="tooltip-button inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition hover:border-lemon-300 lg:hidden" aria-label="Open menu" data-tooltip="Open menu">
+              <i data-lucide="menu" class="h-4 w-4"></i>
+            </button>
+            <button id="headerSidebarToggle" class="tooltip-button hidden lg:inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition hover:border-lemon-300" aria-label="Collapse sidebar" data-tooltip="Collapse sidebar">
+              <i data-lucide="panel-left-close" class="h-4 w-4"></i>
+            </button>
+            <div class="min-w-0">
+              <p id="headerEyebrow" class="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">LemonBot</p>
+              <h1 id="chatTitle" class="truncate font-display text-2xl font-semibold tracking-tight">Fresh conversation</h1>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="renameChatBtn" class="tooltip-button hidden h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition hover:border-lemon-300 sm:inline-flex" data-tooltip="Rename chat" aria-label="Rename chat">
+              <i data-lucide="pencil-line" class="h-4 w-4"></i>
+            </button>
+            <button id="themeToggleBtn" class="tooltip-button inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition hover:border-lemon-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lemon-400" data-tooltip="Dark mode" aria-label="Dark mode">
+              <i id="themeToggleIcon" data-lucide="moon-star" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section id="conversationViewport" class="flex-1 px-4 pb-44 pt-5 sm:px-6">
+        <div id="conversationShell" class="mx-auto flex w-full max-w-5xl flex-col">
+          <div id="welcomeState" class="welcome-card overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-soft sm:p-8">
+            <div class="mb-10 flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+              <div class="max-w-2xl">
+                <p class="mb-3 inline-flex rounded-full border border-lemon-200/80 bg-lemon-100/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-lemon-700 dark:border-lemon-300/10 dark:bg-lemon-300/10 dark:text-lemon-200">Part 2 secure integration</p>
+                <h2 class="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Ask LemonBot anything.</h2>
+                <p class="mt-4 max-w-xl text-base leading-7 text-[var(--muted)] sm:text-lg">A premium, local-first chat workspace backed by a secure OpenRouter proxy, polished themes, and conversation tools designed for production-ready frontend architecture.</p>
+              </div>
+              <div class="lemon-orb mx-auto lg:mx-0">
+                <div class="lemon-orb__inner"></div>
+              </div>
+            </div>
+
+            <div>
+              <p class="mb-4 text-sm font-medium text-[var(--muted)]">Try a prompt</p>
+              <div id="suggestedPrompts" class="flex flex-wrap gap-3">
+                <button type="button" class="prompt-chip" data-prompt="Summarize the benefits of a minimalist UI for AI chat apps.">Summarize minimalist AI UI benefits</button>
+                <button type="button" class="prompt-chip" data-prompt="Write a short launch announcement for LemonBot in a warm premium tone.">Write a LemonBot launch note</button>
+                <button type="button" class="prompt-chip" data-prompt="Give me three ways to improve focus while working remotely.">Share remote focus tips</button>
+                <button type="button" class="prompt-chip" data-prompt="Explain how secure API proxies protect AI credentials in web apps.">Explain secure AI proxy patterns</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="messagesContainer" class="hidden space-y-5"></div>
+        </div>
+      </section>
+
+      <div class="composer-dock pointer-events-none fixed bottom-0 z-20 px-3 pb-3 sm:px-6 sm:pb-6">
+        <div class="pointer-events-auto composer-shell mx-auto w-full max-w-5xl">
+          <div id="replyPreview" class="mb-3 hidden rounded-3xl border border-lemon-200/80 bg-lemon-100/70 px-4 py-3 text-sm text-lemon-900 shadow-soft dark:border-lemon-300/10 dark:bg-lemon-300/10 dark:text-lemon-100">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-[0.16em] opacity-75">Replying to assistant</p>
+                <p id="replyPreviewText" class="mt-1 line-clamp-2"></p>
+              </div>
+              <button id="clearReplyBtn" class="tooltip-button shrink-0 rounded-full px-2 py-1 text-base leading-none opacity-75 transition hover:opacity-100" aria-label="Dismiss reply" data-tooltip="Dismiss reply">
+                <i data-lucide="x" class="h-4 w-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <form id="composerForm" class="rounded-[2rem] border border-[var(--border)] bg-[var(--panel)]/90 p-3 shadow-soft backdrop-blur-xl sm:p-4">
+            <div class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <label class="flex min-w-0 items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+                <span class="whitespace-nowrap text-[var(--muted)]">Model</span>
+                <select id="modelSelect" class="min-w-0 bg-transparent font-medium outline-none">
+                  <option value="stepfun/step-3.5-flash:free">stepfun/step-3.5-flash:free</option>
+                  <option value="nvidia/nemotron-3-super-120b-a12b:free">nvidia/nemotron-3-super-120b-a12b:free</option>
+                  <option value="arcee-ai/trinity-large-preview:free">arcee-ai/trinity-large-preview:free</option>
+                </select>
+              </label>
+              <div class="flex items-center gap-2 self-end sm:self-auto">
+                <p id="composerHint" class="text-xs text-[var(--muted)]">Enter to send, Shift+Enter for a new line</p>
+                <button id="stopBtn" type="button" class="tooltip-button hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition hover:border-lemon-300" data-tooltip="Stop generating" aria-label="Stop generating">
+                  <i data-lucide="square" class="h-4 w-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-end gap-3">
+              <textarea id="messageInput" rows="1" placeholder="Message LemonBot..." class="max-h-48 min-h-[56px] flex-1 resize-none rounded-[1.5rem] border border-[var(--border)] bg-[var(--input)] px-4 py-4 text-sm leading-6 outline-none transition placeholder:text-[var(--muted)] focus:border-lemon-300 focus:ring-2 focus:ring-lemon-200/60 disabled:cursor-not-allowed disabled:opacity-60 dark:focus:ring-lemon-300/20"></textarea>
+              <button id="sendBtn" type="submit" class="tooltip-button inline-flex h-14 w-14 items-center justify-center rounded-[1.25rem] bg-[var(--accent)] text-base font-bold text-slate-900 shadow-floaty transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lemon-400 disabled:cursor-not-allowed disabled:opacity-60" aria-label="Send message" data-tooltip="Send message">
+                <i data-lucide="send-horizontal" class="h-4 w-4"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toastRoot" class="pointer-events-none fixed right-4 top-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3"></div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
